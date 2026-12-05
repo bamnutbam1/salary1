@@ -1273,23 +1273,10 @@
         }
 
         function getRateLabelThMm(rate) {
-            const emp = getCurrentEmployee();
-            if (rate === emp.baseRate) {
-                return {
-                    th: `ค่าแรง ${rate.toLocaleString()} บาท (วันปกติ)`,
-                    mm: `ပုံမှန်ရက် လုပ်ခ (${rate.toLocaleString()} ဘတ်)`
-                };
-            } else if (rate === emp.sunRate) {
-                return {
-                    th: `ค่าแรง ${rate.toLocaleString()} บาท (วันอาทิตย์)`,
-                    mm: `တနင်္ဂနွေနေ့ လုပ်ခ (${rate.toLocaleString()} ဘတ်)`
-                };
-            } else {
-                return {
-                    th: `ค่าแรงอัตราอื่นๆ (${rate.toLocaleString()} บาท)`,
-                    mm: `အခြားနှုန်းထား လုပ်ခ (${rate.toLocaleString()} ဘတ်)`
-                };
-            }
+            return {
+                th: `ค่าแรง ${rate.toLocaleString()} บาท`,
+                mm: `တစ်ရက်လုပ်ခ ${rate.toLocaleString()} ဘတ်`
+            };
         }
 
         function updateSummary() {
