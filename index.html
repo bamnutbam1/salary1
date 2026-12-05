@@ -3,36 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบบันทึกและคำนวณค่าจ้างรายวัน</title>
-    <!-- Tailwind CSS -->
+    <title>ระบบบันทึกและคำนวณค่าจ้างรายวันแบบปฏิทิน</title>
+    <!-- โหลด Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Prompt & Sarabun -->
+    <!-- โหลดฟอนต์ภาษาไทย Sarabun / Inter และฟอนต์พม่า Noto Sans Myanmar -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body {
-            font-family: 'Prompt', 'Sarabun', sans-serif;
-            background-color: #f8fafc;
+            font-family: 'Sarabun', 'Inter', 'Noto Sans Myanmar', sans-serif;
+            background-color: #f1f5f9;
             color: #1e293b;
         }
-
-        /* ซ่อนลูกศรขึ้นลงในช่อง Input ตัวเลข เพื่อความสะอาดตา */
-        input[type=number]::-webkit-inner-spin-button, 
-        input[type=number]::-webkit-outer-spin-button { 
-            -webkit-appearance: none; 
-            margin: 0; 
+        /* ซ่อนลูกศรขึ้นลงในช่องตัวเลขเพื่อความสะอาดตา */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
         input[type=number] {
             -moz-appearance: textfield;
         }
-
-        /* ปรับแต่งการพิมพ์ (Print / Save as PDF) */
+        /* ปรับแต่งการพิมพ์ (Print / Save as PDF) ให้เหลือเฉพาะใบสรุปขนาด A5 (148mm x 210mm) */
         @media print {
+            @page {
+                size: A5 portrait;
+                margin: 8mm;
+            }
             body {
                 background-color: #ffffff !important;
-                font-size: 12pt;
+                color: #0f172a !important;
+                font-size: 10pt !important;
+                padding: 0 !important;
+                margin: 0 !important;
             }
             .no-print {
                 display: none !important;
@@ -40,26 +44,35 @@
             .print-only {
                 display: block !important;
             }
-            .print-shadow-none {
-                box-shadow: none !important;
-                border: 1px solid #cbd5e1 !important;
-            }
-            .calendar-cell {
-                min-height: 75px !important;
-                border: 1px solid #94a3b8 !important;
-                page-break-inside: avoid;
-            }
-            .wage-input {
-                border: none !important;
-                background: transparent !important;
-                font-weight: bold !important;
-                color: #000 !important;
-                padding: 0 !important;
-            }
             .container-max {
                 max-width: 100% !important;
+                width: 100% !important;
                 padding: 0 !important;
                 margin: 0 !important;
+            }
+            /* จัดการ์ดสรุปยอดให้เป็นสลิป A5 พื้นหลังขาวอ่านง่าย */
+            #summaryCard {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                border: 1.5px solid #334155 !important;
+                border-radius: 12px !important;
+                padding: 14px !important;
+                box-shadow: none !important;
+                page-break-inside: avoid;
+            }
+            #summaryCard * {
+                color: #0f172a !important;
+            }
+            #summaryCard .summary-row {
+                background-color: #f8fafc !important;
+                border: 1px solid #cbd5e1 !important;
+                padding: 6px 10px !important;
+            }
+            #summaryCard .net-pay-box {
+                background: #f1f5f9 !important;
+                border: 2px solid #0f172a !important;
+                padding: 10px 12px !important;
+                margin-top: 10px !important;
             }
         }
     </style>
@@ -137,16 +150,19 @@
         </div>
     </header>
 
-    <!-- Print Header (แสดงเฉพาะตอนสั่งพิมพ์) -->
-    <div class="hidden print-only max-w-6xl mx-auto mb-4 border-b-2 border-slate-800 pb-3">
-        <div class="flex justify-between items-end">
+    <!-- Print Header (แสดงเฉพาะตอนสั่งพิมพ์ A5) -->
+    <div class="hidden print-only w-full mb-3 border-b-2 border-slate-800 pb-2">
+        <div class="flex justify-between items-start gap-2">
             <div>
-                <h1 class="text-2xl font-bold text-slate-900">ใบสรุปค่าจ้างพนักงานรายวัน</h1>
-                <p class="text-slate-700 mt-1">พนักงาน: <span id="printEmpName" class="font-bold"></span> | ค่าแรงพื้นฐาน: <span id="printBaseRate"></span> บาท/วัน</p>
+                <h1 class="text-base font-bold text-slate-900 leading-tight">ใบสรุปค่าจ้างรายวัน • လစာရှင်းတမ်း</h1>
+                <p class="text-xs text-slate-700 mt-1">
+                    ชื่อ / အမည်: <span id="printEmpName" class="font-bold"></span>
+                    <span class="block text-[11px] text-slate-500">ค่าแรงพื้นฐาน: <span id="printBaseRate"></span> บาท/วัน</span>
+                </p>
             </div>
-            <div class="text-right">
-                <p class="text-lg font-bold text-slate-900">ประจำเดือน <span id="printMonthYear"></span></p>
-                <p class="text-xs text-slate-500">วันที่พิมพ์เอกสาร: <span id="printDate"></span></p>
+            <div class="text-right shrink-0">
+                <p class="text-xs font-bold text-slate-900">เดือน <span id="printMonthYear"></span></p>
+                <p class="text-[10px] text-slate-500 mt-0.5">พิมพ์วันที่: <span id="printDate"></span></p>
             </div>
         </div>
     </div>
@@ -248,8 +264,8 @@
             </div>
         </section>
 
-        <!-- 2. Calendar Grid Section -->
-        <section class="bg-white rounded-2xl p-3 sm:p-5 shadow-sm border border-slate-200/80 print-shadow-none">
+        <!-- 2. Calendar Grid Section (ซ่อนตอนสั่งพิมพ์ A5) -->
+        <section class="bg-white rounded-2xl p-3 sm:p-5 shadow-sm border border-slate-200/80 no-print">
             <div class="flex items-center justify-between mb-3 px-1">
                 <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
                     <span id="calendarTitleMonth" class="text-emerald-700">ธันวาคม 2569</span>
@@ -279,21 +295,21 @@
         </section>
 
         <!-- 3 & 4. Bottom Grid: เบิกเงินระหว่างเดือน + การ์ดสรุปยอดสิ้นเดือน -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 print:block">
             
-            <!-- 3. ส่วนบันทึกการเบิกเงินล่วงหน้า (Advances) -->
-            <section class="lg:col-span-6 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between print-shadow-none">
+            <!-- 3. ส่วนบันทึกการเบิกเงินล่วงหน้า (ซ่อนตอนพิมพ์ A5 เพราะไปรวมในใบสรุปแล้ว) -->
+            <section class="lg:col-span-6 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between no-print">
                 <div>
-                    <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center justify-between mb-2">
                         <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
-                            <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                            <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 no-print">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
                                 </svg>
                             </span>
                             รายการเบิกเงินระหว่างเดือน
                         </h3>
-                        <span id="advanceCountBadge" class="text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-full shrink-0">0 รายการ</span>
+                        <span id="advanceCountBadge" class="text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full shrink-0">0 รายการ</span>
                     </div>
 
                     <!-- ฟอร์มเพิ่มรายการเบิกเงิน -->
@@ -323,21 +339,21 @@
                     </form>
 
                     <!-- รายการเบิกเงิน (List) -->
-                    <div id="advanceListContainer" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                    <div id="advanceListContainer" class="space-y-1.5 max-h-64 overflow-y-auto pr-1">
                         <!-- Populated by JS -->
                     </div>
                 </div>
 
-                <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-sm">
+                <div class="mt-2.5 pt-2 border-t border-slate-200 flex justify-between items-center text-xs sm:text-sm">
                     <span class="text-slate-600 font-medium">รวมยอดเบิกล่วงหน้าทั้งหมด:</span>
-                    <span class="font-bold text-amber-600 text-base"><span id="advSubTotal">0</span> บาท</span>
+                    <span class="font-bold text-amber-600 text-sm sm:text-base"><span id="advSubTotal">0</span> บาท</span>
                 </div>
             </section>
 
             <!-- 4. การ์ดสรุปยอดอัตโนมัติสิ้นเดือน (Summary Dashboard - ไทย & พม่า) -->
-            <section class="lg:col-span-6 bg-gradient-to-br from-slate-800 via-slate-900 to-emerald-950 text-white rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col justify-between print-shadow-none">
+            <section id="summaryCard" class="lg:col-span-6 bg-gradient-to-br from-slate-800 via-slate-900 to-emerald-950 text-white rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col justify-between">
                 <div>
-                    <div class="flex items-center justify-between border-b border-white/10 pb-3.5 mb-4">
+                    <div class="flex items-center justify-between border-b border-white/10 print:border-slate-300 pb-3.5 mb-4">
                         <div>
                             <span class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">สรุปยอดจ่ายสิ้นเดือน • လကုန်လစာရှင်းတမ်း</span>
                             <h3 id="summaryHeaderTitle" class="text-lg sm:text-xl font-bold mt-0.5">พนักงาน 1 • ธันวาคม 2569</h3>
@@ -351,9 +367,9 @@
 
                     <!-- ตัวเลขสรุป 3 บรรทัด (2 ภาษา ไทย / พม่า) -->
                     <div class="space-y-3 text-sm sm:text-base">
-                        <div class="flex justify-between items-center bg-white/5 px-4 py-2.5 rounded-xl gap-2">
+                        <div class="summary-row flex justify-between items-center bg-white/5 px-4 py-2.5 rounded-xl gap-2">
                             <div class="flex items-center gap-2.5">
-                                <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-5 h-5 text-emerald-400 shrink-0 no-print" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                 </svg>
                                 <div>
@@ -367,9 +383,9 @@
                             </div>
                         </div>
 
-                        <div class="flex justify-between items-center bg-white/5 px-4 py-2.5 rounded-xl gap-2">
+                        <div class="summary-row flex justify-between items-center bg-white/5 px-4 py-2.5 rounded-xl gap-2">
                             <div class="flex items-center gap-2.5">
-                                <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-5 h-5 text-emerald-400 shrink-0 no-print" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
                                 <div>
@@ -383,9 +399,9 @@
                             </div>
                         </div>
 
-                        <div class="flex justify-between items-center bg-white/5 px-4 py-2.5 rounded-xl gap-2">
+                        <div class="summary-row flex justify-between items-center bg-white/5 px-4 py-2.5 rounded-xl gap-2">
                             <div class="flex items-center gap-2.5">
-                                <svg class="w-5 h-5 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg class="w-5 h-5 text-amber-400 shrink-0 no-print" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
                                 <div>
@@ -400,8 +416,14 @@
                         </div>
                     </div>
 
+                    <!-- รายละเอียดวันที่เบิกเงินล่วงหน้า (แสดงเฉพาะตอนพิมพ์ A5) -->
+                    <div id="printAdvanceDetailsBox" class="hidden print-only mt-3 pt-2 border-t border-dashed border-slate-300 text-xs">
+                        <p class="font-bold text-slate-800 mb-1">รายการเบิกเงินระหว่างเดือน (ကြိုတင်ထုတ်ငွေစာရင်း):</p>
+                        <div id="printAdvanceList" class="space-y-0.5 text-slate-700"></div>
+                    </div>
+
                     <!-- ยอดสุทธิที่ต้องจ่าย -->
-                    <div class="mt-5 bg-gradient-to-r from-emerald-600/30 to-teal-600/30 border border-emerald-400/40 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="net-pay-box mt-5 bg-gradient-to-r from-emerald-600/30 to-teal-600/30 border border-emerald-400/40 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                             <p class="text-sm text-emerald-100 font-semibold">ยอดเงินสุทธิที่ต้องจ่ายสิ้นเดือน</p>
                             <p class="text-xs text-emerald-200/90 font-medium mt-0.5">အသားတင် ရရှိမည့်လစာငွေ</p>
@@ -410,6 +432,20 @@
                         <div class="text-left sm:text-right shrink-0">
                             <span id="sumNetPay" class="text-3xl sm:text-4xl font-extrabold text-emerald-300 tracking-tight">0</span>
                             <span class="text-sm font-medium text-emerald-200 ml-1">บาท (ဘတ်)</span>
+                        </div>
+                    </div>
+
+                    <!-- ช่องเซ็นรับเงิน (แสดงเฉพาะตอนสั่งพิมพ์ A5) -->
+                    <div class="hidden print-only grid grid-cols-2 gap-6 mt-6 pt-3 text-center text-xs">
+                        <div>
+                            <div class="border-b border-slate-400 h-7 mb-1"></div>
+                            <p class="font-semibold">ลงชื่อผู้รับเงิน (ငွေလက်ခံသူလက်မှတ်)</p>
+                            <p class="text-[10px] text-slate-500">วันที่ ......../......../............</p>
+                        </div>
+                        <div>
+                            <div class="border-b border-slate-400 h-7 mb-1"></div>
+                            <p class="font-semibold">ลงชื่อผู้จ่ายเงิน</p>
+                            <p class="text-[10px] text-slate-500">วันที่ ......../......../............</p>
                         </div>
                     </div>
                 </div>
@@ -426,7 +462,7 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
                         </svg>
-                        พิมพ์ / บันทึกเป็น PDF
+                        พิมพ์ใบสรุป (ขนาด A5)
                     </button>
                 </div>
             </section>
@@ -1095,11 +1131,26 @@
             const thaiYear = appState.currentYear + 543;
             const now = new Date();
             const printDateStr = `${now.getDate()} ${THAI_MONTHS[now.getMonth()]} ${now.getFullYear() + 543}`;
+            const record = getCurrentRecord();
 
             document.getElementById('printEmpName').textContent = emp.name;
             document.getElementById('printBaseRate').textContent = emp.baseRate.toLocaleString();
             document.getElementById('printMonthYear').textContent = `${monthName} ${thaiYear}`;
             document.getElementById('printDate').textContent = printDateStr;
+
+            // เติมรายละเอียดรายการเบิกเงินลงในใบสรุป A5
+            const printAdvList = document.getElementById('printAdvanceList');
+            const advances = record.advances || [];
+            if (advances.length === 0) {
+                printAdvList.innerHTML = `<p class="text-slate-500">- ไม่มีรายการเบิกเงินระหว่างเดือน -</p>`;
+            } else {
+                printAdvList.innerHTML = advances.map(adv => `
+                    <div class="flex justify-between">
+                        <span>• วันที่ ${adv.day} ${monthName} (${escapeHtml(adv.note)})</span>
+                        <span class="font-semibold">-${adv.amount.toLocaleString()} บาท</span>
+                    </div>
+                `).join('');
+            }
 
             window.print();
         }
