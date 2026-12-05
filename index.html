@@ -457,12 +457,13 @@
 
                         <div class="summary-row flex justify-between items-center bg-white/5 px-4 py-2 rounded-xl gap-2">
                             <div>
-                                <div class="text-slate-100 font-medium leading-snug">รวมค่าจ้างทั้งหมด</div>
-                                <div class="text-xs text-slate-400 leading-snug">စုစုပေါင်း လုပ်ခလစာ</div>
+                                <div class="text-slate-100 font-medium leading-snug">จำนวนวันหยุดในเดือนนี้</div>
+                                <div class="text-xs text-slate-400 leading-snug">အလုပ်နားရက် စုစုပေါင်း</div>
+                                <div id="sumOffDaysDetail" class="text-[11px] text-rose-300/90 mt-0.5 leading-snug"></div>
                             </div>
                             <div class="text-right shrink-0">
-                                <span class="font-bold text-emerald-300 text-base sm:text-lg">+<span id="sumTotalWage">0</span></span>
-                                <span class="text-xs font-normal text-slate-300"> บาท (ဘတ်)</span>
+                                <span id="sumOffDays" class="font-bold text-rose-300 text-base sm:text-lg">0</span>
+                                <span class="text-xs font-normal text-slate-300"> วัน (ရက်)</span>
                             </div>
                         </div>
 
@@ -1235,6 +1236,7 @@
             
             let workDays = 0;
             let totalWage = 0;
+            const offDates = [];
             // เก็บแยกตามอัตราค่าจ้าง { "650": { rate: 650, days: 20, total: 13000 }, ... }
             const rateGroups = {};
 
@@ -1249,8 +1251,12 @@
                     }
                     rateGroups[key].days++;
                     rateGroups[key].total += w;
+                } else {
+                    offDates.push(d);
                 }
             }
+
+            const offDays = offDates.length;
 
             // จัดเรียงอัตราค่าจ้าง: ให้ rate ปกติ (650) ขึ้นก่อน ตามด้วย rate วันอาทิตย์ (450) และยอดอื่นๆ เรียงจากมากไปน้อย
             const breakdownList = Object.values(rateGroups).sort((a, b) => {
@@ -1269,7 +1275,7 @@
 
             const netPay = totalWage - totalAdvance;
 
-            return { workDays, totalWage, totalAdvance, netPay, breakdownList };
+            return { workDays, offDays, offDates, totalWage, totalAdvance, netPay, breakdownList };
         }
 
         function getRateLabelThMm(rate) {
@@ -1283,10 +1289,14 @@
             const emp = getCurrentEmployee();
             const monthName = THAI_MONTHS[appState.currentMonth];
             const thaiYear = appState.currentYear + 543;
-            const { workDays, totalWage, totalAdvance, netPay, breakdownList } = calculateTotals();
+            const { workDays, offDays, offDates, totalWage, totalAdvance, netPay, breakdownList } = calculateTotals();
 
             document.getElementById('summaryHeaderTitle').textContent = `${emp.name} • ${monthName} ${thaiYear}`;
             document.getElementById('sumWorkDays').textContent = workDays.toLocaleString();
+            document.getElementById('sumOffDays').textContent = offDays.toLocaleString();
+            document.getElementById('sumOffDaysDetail').textContent = offDays > 0 
+                ? `หยุดวันที่: ${offDates.join(', ')}` 
+                : 'ไม่หยุดเลย (เต็มเดือน)';
             document.getElementById('sumTotalWage').textContent = totalWage.toLocaleString();
             document.getElementById('sumTotalAdvance').textContent = totalAdvance.toLocaleString();
             document.getElementById('advSubTotal').textContent = totalAdvance.toLocaleString();
@@ -1338,7 +1348,7 @@
             const monthName = THAI_MONTHS[appState.currentMonth];
             const thaiYear = appState.currentYear + 543;
             const record = getCurrentRecord();
-            const { workDays, totalWage, totalAdvance, netPay, breakdownList } = calculateTotals();
+            const { workDays, offDays, offDates, totalWage, totalAdvance, netPay, breakdownList } = calculateTotals();
 
             let text = `📋 สรุปค่าจ้างประจำเดือน ${monthName} ${thaiYear}\n`;
             text += `📋 လစာရှင်းတမ်း (${monthName} ${thaiYear})\n`;
@@ -1356,6 +1366,7 @@
             }
 
             text += `📅 วันทำงานรวม / အလုပ်ဆင်းရက်စုစုပေါင်း: ${workDays} วัน (ရက်)\n`;
+            text += `🛑 วันหยุดรวม / အလုပ်နားရက်စုစုပေါင်း: ${offDays} วัน (ရက်)${offDays > 0 ? ` (วันที่ ${offDates.join(', ')})` : ''}\n`;
             text += `💰 รวมค่าจ้างทั้งหมด / စုစုပေါင်းလစာ: ${totalWage.toLocaleString()} บาท (ဘတ်)\n`;
 
             if (record.advances && record.advances.length > 0) {
@@ -1418,7 +1429,7 @@
             const thaiYear = appState.currentYear + 543;
             const daysInMonth = getDaysInMonth(appState.currentYear, appState.currentMonth);
             const record = getCurrentRecord();
-            const { workDays, totalWage, totalAdvance, netPay, breakdownList } = calculateTotals();
+            const { workDays, offDays, offDates, totalWage, totalAdvance, netPay, breakdownList } = calculateTotals();
             const dayNames = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
 
             let rows = [];
@@ -1453,6 +1464,7 @@
 
             rows.push([]);
             rows.push([`รวมวันทำงานทั้งหมด (วัน)`, workDays]);
+            rows.push([`รวมวันหยุดทั้งหมด (วัน)`, offDays, offDays > 0 ? `หยุดวันที่: ${offDates.join(', ')}` : 'ไม่หยุดเลย']);
             rows.push([`รวมค่าจ้างทั้งหมด (บาท)`, totalWage]);
             rows.push([`หักเบิกล่วงหน้ารวม (บาท)`, totalAdvance]);
             rows.push([`ยอดเงินสุทธิที่ต้องจ่าย (บาท)`, netPay]);
