@@ -211,7 +211,7 @@
                     </select>
                 </div>
 
-                <!-- ปุ่มสร้างไฟล์ใหม่ / ลบไฟล์ / สำรองไฟล์ลงเครื่อง -->
+                <!-- ปุ่มสร้างไฟล์ใหม่ / ลบไฟล์ -->
                 <div class="lg:col-span-3 flex flex-wrap sm:flex-nowrap gap-2">
                     <button type="button" onclick="createNewFile()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-medium text-xs sm:text-sm py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -442,7 +442,7 @@
                         </div>
                     </div>
 
-                    <!-- ตัวเลขสรุป 3 บรรทัดหลัก (2 ภาษา ไทย / พม่า) -->
+                    <!-- ตัวเลขสรุป 4 บรรทัดหลัก (2 ภาษา ไทย / พม่า) -->
                     <div class="space-y-2.5 text-sm sm:text-base">
                         <div class="summary-row flex justify-between items-center bg-white/5 px-4 py-2 rounded-xl gap-2">
                             <div>
@@ -464,6 +464,17 @@
                             <div class="text-right shrink-0">
                                 <span id="sumOffDays" class="font-bold text-rose-300 text-base sm:text-lg">0</span>
                                 <span class="text-xs font-normal text-slate-300"> วัน (ရက်)</span>
+                            </div>
+                        </div>
+
+                        <div class="summary-row flex justify-between items-center bg-white/5 px-4 py-2 rounded-xl gap-2">
+                            <div>
+                                <div class="text-slate-100 font-medium leading-snug">รวมค่าจ้างทั้งหมด</div>
+                                <div class="text-xs text-slate-400 leading-snug">စုစုပေါင်း လုပ်ခလစာ</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span id="sumTotalWage" class="font-bold text-emerald-300 text-base sm:text-lg">0</span>
+                                <span class="text-xs font-normal text-slate-300"> บาท (ဘတ်)</span>
                             </div>
                         </div>
 
@@ -513,7 +524,7 @@
                     </div>
                 </div>
 
-                <!-- 5. Export Buttons: LINE, Print A5, Download Google Sheets CSV & JSON File -->
+                <!-- 5. Export Buttons: LINE, Print A5, Download Google Sheets CSV -->
                 <div class="space-y-2.5 mt-4 pt-3.5 border-t border-white/10 no-print">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <button onclick="copySummaryToLine()" class="w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-semibold py-2.5 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
